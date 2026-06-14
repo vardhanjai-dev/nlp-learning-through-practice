@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NLP Learning Through Practice</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+    header { background: #1e293b; padding: 1.5rem 2rem; border-bottom: 1px solid #334155; display: flex; align-items: center; gap: 1rem; }
+    header h1 { font-size: 1.8rem; color: #a78bfa; }
+    header p { color: #94a3b8; margin-top: 0.25rem; }
+    .container { max-width: 1000px; margin: 2rem auto; padding: 0 1.5rem; }
+    .tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .tab { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; font-size: 0.9rem; cursor: pointer; color: #94a3b8; transition: all 0.2s; }
+    .tab:hover { border-color: #a78bfa; color: #a78bfa; }
+    .tab.active { background: #a78bfa; border-color: #a78bfa; color: white; }
+    .card { background: #1e293b; border-radius: 12px; padding: 2rem; margin-bottom: 1.5rem; border: 1px solid #334155; }
+    .desc { color: #94a3b8; margin-bottom: 1.25rem; line-height: 1.6; }
+    label { display: block; margin-bottom: 0.5rem; color: #94a3b8; font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    textarea { width: 100%; background: #0f172a; border: 1px solid #475569; border-radius: 8px; padding: 1rem; color: #e2e8f0; font-size: 0.95rem; resize: vertical; min-height: 120px; outline: none; transition: border-color 0.2s; }
+    textarea:focus { border-color: #a78bfa; }
+    button { margin-top: 1rem; background: #7c3aed; color: white; border: none; padding: 0.75rem 2rem; border-radius: 8px; font-size: 1rem; cursor: pointer; transition: background 0.2s; }
+    button:hover { background: #6d28d9; }
+    .result-box { display: none; margin-top: 1.5rem; }
+    .result-label { color: #94a3b8; font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.75rem; }
+    .result-content { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 1.25rem; font-family: 'Courier New', monospace; font-size: 0.9rem; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+    .token { display: inline-block; background: #1e3a5f; color: #7dd3fc; border: 1px solid #1d4ed8; border-radius: 4px; padding: 0.1rem 0.4rem; margin: 0.15rem; font-size: 0.85rem; }
+    .freq-bar { margin-bottom: 0.5rem; }
+    .freq-bar .word { color: #a78bfa; display: inline-block; min-width: 120px; }
+    .freq-bar .bar { display: inline-block; height: 14px; background: #7c3aed; border-radius: 3px; vertical-align: middle; margin-left: 0.5rem; }
+    .freq-bar .count { color: #94a3b8; margin-left: 0.5rem; font-size: 0.8rem; }
+    .sentiment-positive { color: #4ade80; }
+    .sentiment-negative { color: #f87171; }
+    .sentiment-neutral { color: #fbbf24; }
+    .entity-tag { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.8rem; margin: 0.15rem; }
+    .PERSON { background: #1e3a5f; color: #7dd3fc; }
+    .PLACE { background: #1a3a2a; color: #4ade80; }
+    .ORG { background: #3a1a2a; color: #f9a8d4; }
+    .examples { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+    .chip { background: #0f172a; border: 1px solid #475569; border-radius: 20px; padding: 0.35rem 0.8rem; font-size: 0.78rem; color: #94a3b8; cursor: pointer; transition: all 0.2s; }
+    .chip:hover { border-color: #a78bfa; color: #a78bfa; }
+    footer { text-align: center; color: #475569; padding: 2rem; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🧠 NLP Learning Through Practice</h1>
+      <p>Hands-on Natural Language Processing exercises in your browser</p>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs" id="tabs">
+      {% for key, ex in exercises.items() %}
+      <div class="tab {% if loop.first %}active{% endif %}" onclick="switchTab('{{ key }}', this)">{{ ex.title }}</div>
+      {% endfor %}
+    </div>
+
+    {% for key, ex in exercises.items() %}
+    <div class="exercise-panel" id="panel-{{ key }}" style="display: {% if loop.first %}block{% else %}none{% endif %}">
+      <div class="card">
+        <p class="desc">{{ ex.description }}</p>
+        <label>Input Text</label>
+        <textarea id="input-{{ key }}" placeholder="Enter your text here..."></textarea>
+        <div class="examples" id="examples-{{ key }}"></div>
+        <button onclick="analyze('{{ key }}')">Run {{ ex.title }}</button>
+        <div class="result-box" id="result-{{ key }}">
+          <div class="result-label">Result</div>
+          <div class="result-content" id="output-{{ key }}"></div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <footer>Built with FastAPI · NLP Learning Platform</footer>
+
+  <script>
+    const EXAMPLES = {
+      tokenization: ["The quick brown fox jumps over the lazy dog.", "Natural language processing is a field of artificial intelligence."],
+      word_frequency: ["To be or not to be that is the question whether tis nobler in the mind to suffer.", "The cat sat on the mat. The cat was fat and the mat was flat."],
+      stopwords: ["The best way to get started is to quit talking and begin doing.", "In the middle of every difficulty lies opportunity."],
+      sentiment: ["This product is absolutely amazing and I love it! Great quality and fantastic service.", "This was a terrible experience. The product was awful and the service was horrible."],
+      ner: ["Elon Musk founded Tesla and SpaceX in California. Meanwhile Google opened a new office in London.", "Sarah visited Paris last summer and met the team from Microsoft Germany."],
+      summarization: ["Natural language processing (NLP) is a subfield of linguistics and artificial intelligence concerned with the interactions between computers and human language. It focuses on how to program computers to process and analyze large amounts of natural language data. The goal is to enable computers to understand, interpret, and generate human language in a valuable way. NLP combines computational linguistics with statistical, machine learning, and deep learning models.", "Machine learning is a method of data analysis that automates analytical model building. It is based on the idea that systems can learn from data, identify patterns and make decisions with minimal human intervention. Machine learning algorithms are trained on large datasets to identify patterns. These patterns are then used to make predictions or decisions without being explicitly programmed to do so."],
+    };
+
+    document.querySelectorAll('.exercise-panel').forEach(panel => {
+      const key = panel.id.replace('panel-', '');
+      const container = document.getElementById('examples-' + key);
+      (EXAMPLES[key] || []).forEach(ex => {
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.textContent = ex.length > 50 ? ex.substring(0, 50) + '...' : ex;
+        chip.onclick = () => document.getElementById('input-' + key).value = ex;
+        container.appendChild(chip);
+      });
+    });
+
+    function switchTab(key, el) {
+      document.querySelectorAll('.exercise-panel').forEach(p => p.style.display = 'none');
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('panel-' + key).style.display = 'block';
+      el.classList.add('active');
+    }
+
+    async function analyze(task) {
+      const text = document.getElementById('input-' + task).value.trim();
+      if (!text) return;
+      const res = await fetch('/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, task })
+      });
+      const data = await res.json();
+      renderResult(task, data.result);
+      document.getElementById('result-' + task).style.display = 'block';
+    }
+
+    function renderResult(task, result) {
+      const el = document.getElementById('output-' + task);
+      if (task === 'tokenization') {
+        el.innerHTML = result.map(t => `<span class="token">${t}</span>`).join('');
+      } else if (task === 'word_frequency') {
+        const max = Math.max(...Object.values(result));
+        el.innerHTML = Object.entries(result).map(([w, c]) =>
+          `<div class="freq-bar"><span class="word">${w}</span><span class="bar" style="width:${(c/max)*150}px"></span><span class="count">${c}</span></div>`
+        ).join('');
+      } else if (task === 'stopwords') {
+        el.textContent = result;
+      } else if (task === 'sentiment') {
+        const cls = 'sentiment-' + result.label.toLowerCase();
+        el.innerHTML = `<span class="${cls}" style="font-size:1.4rem;font-weight:bold">${result.label}</span>\n\nPositive signals: ${result.positive_hits}\nNegative signals: ${result.negative_hits}`;
+      } else if (task === 'ner') {
+        el.innerHTML = Object.entries(result).map(([type, words]) =>
+          words.length ? `<div style="margin-bottom:0.5rem"><strong style="color:#94a3b8">${type}:</strong> ${words.map(w => `<span class="entity-tag ${type}">${w}</span>`).join('')}</div>` : ''
+        ).join('');
+      } else if (task === 'summarization') {
+        el.textContent = result;
+      } else {
+        el.textContent = JSON.stringify(result, null, 2);
+      }
+    }
+  </script>
+</body>
+</html>
